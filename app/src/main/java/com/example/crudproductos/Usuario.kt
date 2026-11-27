@@ -123,6 +123,11 @@ class Usuario : AppCompatActivity() {
         btnEscanearCamara.setOnClickListener { iniciarEscaneo() }
         btnVerCuenta.setOnClickListener { mostrarDialogoResumenCuenta() }
 
+        // 🤖 Copilot POS (agente de IA)
+        findViewById<Button>(R.id.btnAsistente).setOnClickListener {
+            AsistenteBottomSheet.newInstance(tokenJwt).show(supportFragmentManager, "asistente")
+        }
+
         btnTodos.setOnClickListener {
             // Muestra de nuevo TODOS los productos originales
             adapter.actualizarLista(listaProductos)

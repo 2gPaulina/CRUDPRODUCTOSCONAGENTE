@@ -158,4 +158,20 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Body request: Map<String, String>
     ): Call<ConsumoResponse>
+
+    // ---------- AGENTES DE IA ----------
+    @GET("api/v1/agente/prediccion-reabastecimiento")
+    fun prediccionReabastecimiento(
+        @Header("Authorization") token: String
+    ): Call<PrediccionResponse>
+
+    @POST("api/v1/agente/chat-asistente")
+    fun chatAsistente(
+        @Header("Authorization") token: String,
+        @Body request: ChatRequest
+    ): Call<ChatResponse>
+
+    // ---------- SERVICIOS EXTERNOS (clima + divisas) ----------
+    @GET("api/v1/externos/clima-divisas")
+    fun climaDivisas(): Call<ClimaDivisasResponse>
 }

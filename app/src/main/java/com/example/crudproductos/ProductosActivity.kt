@@ -74,9 +74,48 @@ class ProductosActivity : AppCompatActivity() {
             finish()
         }
 
+        findViewById<Button>(R.id.btnAsistente).setOnClickListener {
+            AsistenteBottomSheet.newInstance(tokenFormateado).show(supportFragmentManager, "asistente")
+        }
+        findViewById<Button>(R.id.btnPrediccion).setOnClickListener { mostrarPrediccion() }
+
         cargarCategoriasDesdeApi()
         cargarMarcasDesdeApi()
         cargarProductosDesdeApi()
+    }
+
+    // 📈 Agente predictivo de reabastecimiento (solo rol Encargado)
+    private fun mostrarPrediccion() {
+        Toast.makeText(this, "Analizando ventas...", Toast.LENGTH_SHORT).show()
+        RetrofitClient.instance.prediccionReabastecimiento(tokenFormateado)
+            .enqueue(object : Callback<PrediccionResponse> {
+                override fun onResponse(call: Call<PrediccionResponse>, response: Response<PrediccionResponse>) {
+                    val b = response.body()
+                    if (!response.isSuccessful || b == null) {
+                        Toast.makeText(this@ProductosActivity, "Error ${response.code()}", Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    val texto = if (b.sugerencias_orden_compra.isEmpty()) {
+                        "✅ Sin productos en riesgo de desabasto."
+                    } else {
+                        b.sugerencias_orden_compra.joinToString("\n\n") { s ->
+                            val icono = if (s.prioridad_compra == "ALTA") "🔴" else "🟠"
+                            val dias = s.dias_inventario_restante?.let { "$it días" } ?: "sin historial"
+                            "$icono ${s.nombre}\nStock: ${s.stock_actual} · Alcanza: $dias\n" +
+                                "Pedir: ${s.piezas_sugeridas_pedido} pzas · Proveedor: ${s.proveedor_sugerido}"
+                        }
+                    }
+                    AlertDialog.Builder(this@ProductosActivity)
+                        .setTitle("📈 Reabastecimiento (${b.total_productos_criticos})")
+                        .setMessage(texto)
+                        .setPositiveButton("Cerrar", null)
+                        .show()
+                }
+
+                override fun onFailure(call: Call<PrediccionResponse>, t: Throwable) {
+                    Toast.makeText(this@ProductosActivity, "Sin conexión con el servidor", Toast.LENGTH_LONG).show()
+                }
+            })
     }
 
     private fun cargarProductosDesdeApi() {
