@@ -22,9 +22,6 @@ data class UsuarioResponse(
 
 data class LoginResponse(val status: String, val token_jwt: String, val usuario: UsuarioResponse)
 
-// Sub-objeto embebido para el Proveedor del producto
-
-// Estructura completa de Producto conforme a tus tablas
 data class Producto(
     val _id: String,
     val nombre: String,
@@ -50,7 +47,10 @@ data class ConsumoResponse(
 data class CrudResponse(val status: String, val message: String)
 data class VentaRequest(val codigo_barras: String, val cantidad: Int = 1, val correo_vendedor: String? = null)
 data class VentaResponse(val status: String, val inventario_nuevo: Int)
-
+data class CorteCajaRequest(
+    val correo: String,
+    val monto_efectivo_declarado: Double
+)
 // =================================================================
 // 🌐 INTERFAZ DE CONEXIÓN CON FASTAPI
 // =================================================================
@@ -148,9 +148,9 @@ interface ApiService {
     fun obtenerDistribuidores(): Call<List<Distribuidor>>
 
     // Agrega esto en tu archivo ApiService.kt
-    @GET("caja/corte-automatico")
+    @POST("caja/corte-automatico")
     fun realizarCorteAutomatico(
-        @Query("correo") correo: String
+        @Body request: CorteCajaRequest
     ): Call<CorteResponse>
 
     @POST("consumo-propio")

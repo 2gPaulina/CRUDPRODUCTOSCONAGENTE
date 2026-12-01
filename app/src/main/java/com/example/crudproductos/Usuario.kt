@@ -364,33 +364,107 @@ class Usuario : AppCompatActivity() {
     }
 
     private fun cerrarSesion() {
-        val correoUsuario = FirebaseAuth.getInstance().currentUser?.email ?: ""
-        if (correoUsuario.isNotEmpty()) {
-            Toast.makeText(this, "Procesando corte de caja...", Toast.LENGTH_SHORT).show()
-            RetrofitClient.instance.realizarCorteAutomatico(correoUsuario)
-                .enqueue(object : Callback<CorteResponse> {
-                    override fun onResponse(call: Call<CorteResponse>, response: Response<CorteResponse>) {
-                        if (response.isSuccessful && response.body() != null) {
-                            val total = response.body()?.total_acumulado ?: 0.0
-                            val mensaje = response.body()?.message ?: "Corte registrado"
-                            Toast.makeText(this@Usuario, "$mensaje. Total de ventas: $$total", Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(this@Usuario, "Aviso: No se pudo registrar el corte automático", Toast.LENGTH_SHORT).show()
-                        }
-                        finalizarSalida()
-                    }
 
-                    override fun onFailure(call: Call<CorteResponse>, t: Throwable) {
-                        Log.e("CORTE_ERROR", "Error de red: ${t.message}")
-                        Toast.makeText(this@Usuario, "Fallo de conexión al realizar corte", Toast.LENGTH_SHORT).show()
-                        finalizarSalida()
-                    }
-                })
-        } else {
+        val correoUsuario = FirebaseAuth.getInstance().currentUser?.email ?: ""
+
+        if (correoUsuario.isEmpty()) {
             finalizarSalida()
+            return
         }
+
+        val input = EditText(this).apply {
+            hint = "Ejemplo: 1500.00"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                    android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Corte de caja")
+            .setMessage("Ingresa el efectivo contado en caja:")
+            .setView(input)
+            .setCancelable(false)
+            .setPositiveButton("Registrar corte") { _, _ ->
+
+                val efectivo = input.text.toString()
+                    .trim()
+                    .replace(",", ".")
+                    .toDoubleOrNull()
+
+                if (efectivo == null || efectivo < 0) {
+                    Toast.makeText(
+                        this,
+                        "Ingresa una cantidad válida",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setPositiveButton
+                }
+
+                realizarCorte(correoUsuario, efectivo)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
+
+    private fun realizarCorte(correo: String, efectivo: Double) {
+
+        Toast.makeText(
+            this,
+            "Procesando corte de caja...",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        val request = CorteCajaRequest(
+            correo = correo,
+            monto_efectivo_declarado = efectivo
+        )
+
+        RetrofitClient.instance.realizarCorteAutomatico(request)
+            .enqueue(object : Callback<CorteResponse> {
+
+                override fun onResponse(
+                    call: Call<CorteResponse>,
+                    response: Response<CorteResponse>
+                ) {
+
+                    if (response.isSuccessful && response.body() != null) {
+
+                        val total = response.body()?.total_acumulado ?: 0.0
+                        val mensaje = response.body()?.message ?: "Corte registrado"
+
+                        Toast.makeText(
+                            this@Usuario,
+                            "$mensaje. Total calculado: $$total",
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        finalizarSalida()
+
+                    } else {
+
+                        Toast.makeText(
+                            this@Usuario,
+                            "No se pudo registrar el corte. Intenta nuevamente.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                override fun onFailure(
+                    call: Call<CorteResponse>,
+                    t: Throwable
+                ) {
+
+                    Log.e("CORTE_ERROR", "Error de red: ${t.message}")
+
+                    Toast.makeText(
+                        this@Usuario,
+                        "Error de conexión. No se cerró la sesión.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            })
+    }
     private fun finalizarSalida() {
         FirebaseAuth.getInstance().signOut()
         val prefs = getSharedPreferences("MisPreferencias", Context.MODE_PRIVATE)

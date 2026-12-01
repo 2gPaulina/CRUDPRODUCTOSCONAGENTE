@@ -5,5 +5,9 @@ import com.google.gson.annotations.SerializedName
 data class CorteResponse(
     val status: String,
     val message: String,
-    val total_acumulado: Double
+    val total_acumulado: Double,
+
+    val correo: String,
+
+    val monto_efectivo_declarado: Double
 )
