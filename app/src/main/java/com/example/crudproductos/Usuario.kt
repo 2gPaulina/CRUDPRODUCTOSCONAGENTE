@@ -426,25 +426,43 @@ class Usuario : AppCompatActivity() {
                     call: Call<CorteResponse>,
                     response: Response<CorteResponse>
                 ) {
-
                     if (response.isSuccessful && response.body() != null) {
 
-                        val total = response.body()?.total_acumulado ?: 0.0
-                        val mensaje = response.body()?.message ?: "Corte registrado"
+                        val resultado = response.body()!!
 
-                        Toast.makeText(
-                            this@Usuario,
-                            "$mensaje. Total calculado: $$total",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Log.d("CORTE_RESPUESTA", "Resultado: $resultado")
 
-                        finalizarSalida()
+                        if (resultado.status == "success") {
+
+                            val total = resultado.total_calculado ?: 0.0
+
+                            Toast.makeText(
+                                this@Usuario,
+                                "Corte registrado. Total calculado: $$total",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            finalizarSalida()
+
+                        } else {
+
+                            Toast.makeText(
+                                this@Usuario,
+                                resultado.message ?: "No se pudo realizar el corte.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
 
                     } else {
 
+                        Log.e(
+                            "CORTE_ERROR",
+                            "Código: ${response.code()} - ${response.errorBody()?.string()}"
+                        )
+
                         Toast.makeText(
                             this@Usuario,
-                            "No se pudo registrar el corte. Intenta nuevamente.",
+                            "No se pudo registrar el corte.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
