@@ -29,80 +29,173 @@ class LoginActivity : AppCompatActivity() {
         val btnLogin = findViewById<Button>(R.id.btnLogin)
 
         btnLogin.setOnClickListener {
+
             val correo = etCorreo.text.toString().trim()
             val password = etPassword.text.toString().trim()
 
             if (correo.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Por favor llena todos los campos", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Por favor llena todos los campos",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
 
-            // 1. PASO MANDATORIO: Autenticar primero con Firebase Auth
+            // 1. Autenticar con Firebase
             auth.signInWithEmailAndPassword(correo, password)
                 .addOnCompleteListener(this) { task ->
-                    if (task.isSuccessful) {
-                        Toast.makeText(this, "Firebase Auth: Éxito", Toast.LENGTH_SHORT).show()
 
-                        // 2. PASO JWT: Solicitar el token JWT firmado a nuestro FastAPI
-                        intercambiarTokenConFastAPI(correo)
+                    if (task.isSuccessful) {
+
+                        Toast.makeText(
+                            this,
+                            "Bienvenido",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        // 2. Obtener el usuario autenticado
+                        val usuarioFirebase = auth.currentUser
+
+                        if (usuarioFirebase == null) {
+                            Toast.makeText(
+                                this,
+                                "No existe usuario",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@addOnCompleteListener
+                        }
+
+                        // 3. Obtener el ID Token real de Firebase
+                        usuarioFirebase.getIdToken(true)
+                            .addOnSuccessListener { resultado ->
+
+                                val firebaseToken = resultado.token
+
+                                if (firebaseToken.isNullOrEmpty()) {
+                                    Toast.makeText(
+                                        this,
+                                        "Intente de nuevo",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    return@addOnSuccessListener
+                                }
+
+                                // 4. Enviar únicamente firebase_token a FastAPI
+                                intercambiarTokenConFastAPI(firebaseToken)
+                            }
+                            .addOnFailureListener {
+
+                                Toast.makeText(
+                                    this@LoginActivity,
+                                    "No fue posible iniciar sesión. Inténtalo nuevamente.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                            }
+
                     } else {
-                        Toast.makeText(this, "Error en Firebase: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+
+                        Toast.makeText(
+                            this,
+                            "No fue posible iniciar sesión. Verifica tus credenciales e inténtalo nuevamente.",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
         }
     }
 
-    private fun intercambiarTokenConFastAPI(correo: String) {
-        val requestData = LoginRequest(firebase_token = "token_desde_android", correo = correo)
+    private fun intercambiarTokenConFastAPI(firebaseToken: String) {
 
-        RetrofitClient.instance.loginUsuario(requestData).enqueue(object : Callback<LoginResponse> {
-            override fun onResponse(call: Call<LoginResponse>, response: Response<LoginResponse>) {
-                if (response.isSuccessful && response.body() != null) {
-                    val loginResponse = response.body()!!
+        val requestData = LoginRequest(
+            firebase_token = firebaseToken
+        )
 
-                    tokenJwtGuardado = loginResponse.token_jwt
+        RetrofitClient.instance.loginUsuario(requestData)
+            .enqueue(object : Callback<LoginResponse> {
 
-                    // Convertimos el rol a minúsculas para evitar problemas de mayúsculas ("Empleado" vs "empleado")
-                    val rolUsuario = loginResponse.usuario.rol.lowercase().trim()
+                override fun onResponse(
+                    call: Call<LoginResponse>,
+                    response: Response<LoginResponse>
+                ) {
 
-                    // 1. Guardamos el Token en SharedPreferences para la pantalla de Usuario
-                    val prefs = getSharedPreferences("MisPreferencias", Context.MODE_PRIVATE)
-                    prefs.edit().putString("TOKEN", tokenJwtGuardado).apply()
+                    if (response.isSuccessful && response.body() != null) {
 
-                    Toast.makeText(this@LoginActivity, "JWT Recibido. Rol: $rolUsuario", Toast.LENGTH_LONG).show()
+                        val loginResponse = response.body()!!
 
-                    // 2. DECISIÓN DE PANTALLA SEGÚN EL ROL
-                    val intent: Intent = when (rolUsuario) {
-                        "empleado", "usuario" -> {
-                            // Si es un empleado o usuario estándar, va al Punto de Venta
-                            Intent(this@LoginActivity, Usuario::class.java)
+                        // 5. Guardar JWT generado por FastAPI
+                        tokenJwtGuardado = loginResponse.token_jwt
+
+                        val rolUsuario = loginResponse.usuario.rol
+                            .lowercase()
+                            .trim()
+
+                        val prefs = getSharedPreferences(
+                            "MisPreferencias",
+                            Context.MODE_PRIVATE
+                        )
+
+                        prefs.edit()
+                            .putString("TOKEN", tokenJwtGuardado)
+                            .apply()
+
+                        Toast.makeText(
+                            this@LoginActivity,
+                            "Rol: $rolUsuario",
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        // 6. Navegación según el rol
+                        val intent: Intent = when (rolUsuario) {
+
+                            "empleado", "usuario" -> {
+                                Intent(
+                                    this@LoginActivity,
+                                    Usuario::class.java
+                                )
+                            }
+
+                            "admin", "encargado" -> {
+                                Intent(
+                                    this@LoginActivity,
+                                    ProductosActivity::class.java
+                                )
+                            }
+
+                            else -> {
+                                Intent(
+                                    this@LoginActivity,
+                                    Usuario::class.java
+                                )
+                            }
                         }
-                        "admin", "encargado" -> {
-                            // Si es administrador o encargado, va al CRUD completo
-                            Intent(this@LoginActivity, ProductosActivity::class.java)
-                        }
-                        else -> {
-                            // Si el rol es desconocido, por defecto abrimos la pantalla básica de usuario
-                            Intent(this@LoginActivity, Usuario::class.java)
-                        }
+
+                        intent.putExtra("TOKEN_JWT", tokenJwtGuardado)
+
+                        startActivity(intent)
+                        finish()
+
+                    } else {
+
+                        Toast.makeText(
+                            this@LoginActivity,
+                            "No fue posible iniciar sesión. Verifica tus credenciales e inténtalo nuevamente.",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
-
-                    // Le pasamos también el Token JWT por Intent por si lo utilizas directamente en la Activity
-                    intent.putExtra("TOKEN_JWT", tokenJwtGuardado)
-
-                    // Arrancamos la pantalla correspondiente
-                    startActivity(intent)
-
-                    // Cerramos el Login
-                    finish()
-                } else {
-                    Toast.makeText(this@LoginActivity, "FastAPI rechazó la solicitud", Toast.LENGTH_SHORT).show()
                 }
-            }
 
-            override fun onFailure(call: Call<LoginResponse>, t: Throwable) {
-                Toast.makeText(this@LoginActivity, "Fallo de red: ${t.message}", Toast.LENGTH_LONG).show()
-            }
-        })
+                override fun onFailure(
+                    call: Call<LoginResponse>,
+                    t: Throwable
+                ) {
+                    Toast.makeText(
+                        this@LoginActivity,
+                        "No fue posible conectar con el servicio. Inténtalo más tarde.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            })
     }
 }

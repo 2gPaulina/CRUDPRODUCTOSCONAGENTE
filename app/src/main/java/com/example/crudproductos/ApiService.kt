@@ -8,19 +8,22 @@ import okhttp3.ResponseBody
 // 📦 MODELOS DE DATOS COMPLETOS (ESPEJO FIEL DE TU EXAMEN)
 // =================================================================
 
-data class LoginRequest(val firebase_token: String, val correo: String)
-
-// Estructura completa de Usuario conforme a tu tabla
-data class UsuarioResponse(
-    val firebase_uid: String,
-    val nombre: String,
-    val correo: String,
-    val rol: String,
-    val fecha_registro: String,
-    val activo: Boolean
+data class LoginRequest(
+    val firebase_token: String
 )
 
-data class LoginResponse(val status: String, val token_jwt: String, val usuario: UsuarioResponse)
+// Estructura completa de Usuario conforme a tu tabla
+data class LoginResponse(
+    val status: String,
+    val token_jwt: String,
+    val usuario: UsuarioResponse
+)
+
+data class UsuarioResponse(
+    val nombre: String,
+    val correo: String,
+    val rol: String
+)
 
 data class Producto(
     val _id: String,
@@ -95,9 +98,14 @@ interface ApiService {
     ): Call<CrudResponse>
 
     @GET("productos")
-    fun obtenerProductos(): Call<List<Producto>>
-    @GET("categorias") // O la ruta exacta de tu FastAPI
-    fun obtenerCategorias(): Call<List<Categoria>>
+    fun obtenerProductos(
+        @Header("Authorization") token: String
+    ): Call<List<Producto>>
+
+    @GET("categorias")
+    fun obtenerCategorias(
+        @Header("Authorization") token: String
+    ): Call<List<Categoria>>
 
     @POST("categorias")
     fun crearCategoria(
@@ -112,8 +120,10 @@ interface ApiService {
     ): Call<Void> // 🌟 Agregado el método de eliminación
 
     // --- MARCAS ---
-    @GET("marcas") // O la ruta exacta de tu FastAPI
-    fun obtenerMarcas(): Call<List<Marca>>
+    @GET("marcas")
+    fun obtenerMarcas(
+        @Header("Authorization") token: String
+    ): Call<List<Marca>>
 
     @POST("marcas")
     fun crearMarca(
