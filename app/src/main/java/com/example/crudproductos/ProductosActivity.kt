@@ -55,6 +55,9 @@ class ProductosActivity : AppCompatActivity() {
         }
         tokenFormateado = "Bearer $tokenJwt"
 
+        // 🤖 Burbuja flotante movible del asistente IA
+        BurbujaAgenteHelper.adjuntar(this, tokenFormateado)
+
         rvProductos = findViewById(R.id.rvProductos)
         rvProductos.layoutManager = LinearLayoutManager(this)
 
@@ -74,9 +77,22 @@ class ProductosActivity : AppCompatActivity() {
             finish()
         }
 
+        findViewById<Button>(R.id.btnPrediccion).setOnClickListener {
+            mostrarPrediccion()
+        }
+
         cargarCategoriasDesdeApi()
         cargarMarcasDesdeApi()
         cargarProductosDesdeApi()
+    }
+
+    // 📈 Agente predictivo de reabastecimiento (solo rol Encargado)
+    private fun mostrarPrediccion() {
+        val sheet = PrediccionBottomSheet.newInstance(tokenFormateado)
+        sheet.onInventarioActualizado = {
+            cargarProductosDesdeApi()
+        }
+        sheet.show(supportFragmentManager, "prediccion")
     }
 
     private fun cargarProductosDesdeApi() {
@@ -121,7 +137,6 @@ class ProductosActivity : AppCompatActivity() {
     private fun mostrarFormularioProducto(productoExistente: Producto?) {
         val esEdicion = productoExistente != null
 
-        // Inflado directo del XML dialog_formulario_producto.xml
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_formulario_producto, null)
 
         val tvTitulo = dialogView.findViewById<TextView>(R.id.tvTituloFormulario)
@@ -394,8 +409,14 @@ class ProductosActivity : AppCompatActivity() {
                 if (stockInt == null || stockInt < 0) { etStock.error = "Stock inválido"; return@setOnClickListener }
                 if (stockInt > 9999) { etStock.error = "Máximo 9,999 unidades"; return@setOnClickListener }
 
-                if (catStr.isEmpty() || catStr == "Seleccionar Categoría *") { Toast.makeText(this, "Selecciona una Categoría", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-                if (marcaStr.isEmpty() || marcaStr == "Seleccionar Marca *") { Toast.makeText(this, "Selecciona una Marca", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                if (catStr.isEmpty() || catStr == "Seleccionar Categoría *") {
+                    Toast.makeText(this, "Selecciona una Categoría", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                if (marcaStr.isEmpty() || marcaStr == "Seleccionar Marca *") {
+                    Toast.makeText(this, "Selecciona una Marca", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
 
                 val proveedorObjeto = Proveedor(
                     id = "PROV-001",
@@ -622,7 +643,7 @@ class ProductosActivity : AppCompatActivity() {
 
                 val nuevaMarca = Marca(
                     nombre = nom,
-                    origen = if (origen.isEmpty()) null else origen,
+                    origen = origen,
                     proveedor = prov,
                     distribuidor = dist
                 )
@@ -693,15 +714,15 @@ class ProductosActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
 
-                val marcaEditada = Marca(
+                val marcaActualizada = Marca(
                     id = marca.id,
                     nombre = nom,
-                    origen = if (origen.isEmpty()) null else origen,
+                    origen = origen,
                     proveedor = prov,
                     distribuidor = dist
                 )
 
-                RetrofitClient.instance.actualizarMarca(tokenFormateado, marca.nombre, marcaEditada).enqueue(object : Callback<Void> {
+                RetrofitClient.instance.actualizarMarca(tokenFormateado, marca.nombre, marcaActualizada).enqueue(object : Callback<Void> {
                     override fun onResponse(call: Call<Void>, response: Response<Void>) {
                         if (response.isSuccessful) {
                             onExito()
@@ -717,63 +738,52 @@ class ProductosActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    // ==========================================
+    // 🗑️ ELIMINACIÓN Y UTILIDADES
+    // ==========================================
     private fun confirmarEliminacion(producto: Producto) {
-        // 🔴 VALIDACIÓN DEFENSIVA: Bloquea la eliminación si todavía hay inventario existente
-        if (producto.inventario > 0) {
-            AlertDialog.Builder(this)
-                .setTitle("Acción Denegada")
-                .setMessage("No se puede eliminar '${producto.nombre}' porque aún cuenta con ${producto.inventario} unidades en stock.")
-                .setPositiveButton("Entendido", null)
-                .show()
-            return
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Confirmar Borrado")
-            .setMessage("¿Deseas eliminar '${producto.nombre}'?")
-            .setPositiveButton("Borrar") { _, _ ->
-                RetrofitClient.instance.bajaProducto(tokenFormateado, producto._id).enqueue(object : Callback<CrudResponse> {
-                    override fun onResponse(call: Call<CrudResponse>, response: Response<CrudResponse>) {
-                        if (response.isSuccessful) {
-                            cargarProductosDesdeApi()
-                        } else {
-                            mostrarMensajeErrorBackend(response)
+        AlertDialog.Builder(this)
+            .setTitle("Eliminar Producto")
+            .setMessage("¿Seguro que deseas eliminar '${producto.nombre}'?")
+            .setPositiveButton("Eliminar") { _, _ ->
+                RetrofitClient.instance.bajaProducto(tokenFormateado, producto._id)
+                    .enqueue(object : Callback<CrudResponse> {
+                        override fun onResponse(call: Call<CrudResponse>, response: Response<CrudResponse>) {
+                            if (response.isSuccessful) {
+                                Toast.makeText(this@ProductosActivity, "Producto eliminado", Toast.LENGTH_SHORT).show()
+                                cargarProductosDesdeApi()
+                            } else {
+                                mostrarMensajeErrorBackend(response)
+                            }
                         }
-                    }
-                    override fun onFailure(call: Call<CrudResponse>, t: Throwable) {}
-                })
+
+                        override fun onFailure(call: Call<CrudResponse>, t: Throwable) {
+                            Toast.makeText(this@ProductosActivity, "Error de conexión", Toast.LENGTH_SHORT).show()
+                        }
+                    })
             }
             .setNegativeButton("Cancelar", null)
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.parseColor("#1976D2"))
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.parseColor("#757575"))
-        }
-        dialog.show()
+            .show()
     }
 
-    // ==========================================
-    // 🛠️ MÉTODOS AUXILIARES
-    // ==========================================
-    private fun normalizarTexto(texto: String): String {
-        val normalizado = Normalizer.normalize(texto, Normalizer.Form.NFD)
-        val sinAcentos = Regex("\\p{InCombiningDiacriticalMarks}+").replace(normalizado, "")
-        return sinAcentos.lowercase().trim().replace(Regex("\\s+"), " ")
-    }
-
-    private fun <T> mostrarMensajeErrorBackend(response: Response<T>) {
-        try {
-            val errorJson = response.errorBody()?.string()
-            if (!errorJson.isNullOrEmpty()) {
-                val jsonObj = JSONObject(errorJson)
-                val mensajeError = jsonObj.optString("detail", "Error en el servidor")
-                Toast.makeText(this, mensajeError, Toast.LENGTH_LONG).show()
+    private fun mostrarMensajeErrorBackend(response: Response<*>) {
+        val mensaje = try {
+            val errorBody = response.errorBody()?.string()
+            if (!errorBody.isNullOrEmpty()) {
+                val json = JSONObject(errorBody)
+                json.optString("detail", json.optString("message", "Error del servidor (${response.code()})"))
             } else {
-                Toast.makeText(this, "Error: ${response.code()}", Toast.LENGTH_SHORT).show()
+                "Error del servidor (${response.code()})"
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Error procesando respuesta del servidor", Toast.LENGTH_SHORT).show()
+            "Error del servidor (${response.code()})"
         }
+        Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
+    }
+
+    private fun normalizarTexto(texto: String?): String {
+        if (texto.isNullOrBlank()) return ""
+        val normalizado = Normalizer.normalize(texto.trim().lowercase(), Normalizer.Form.NFD)
+        return normalizado.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
     }
 }

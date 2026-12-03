@@ -43,6 +43,13 @@
         android:textStyle="bold"
         app:cornerRadius="8dp" />
 
+    <Button
+        android:id="@+id/btnPrediccion"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="16dp"
+        android:text="📈 Predicción de reabastecimiento" />
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -58,6 +65,6 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="8dp" />
+        android:paddingBottom="88dp" />
 
 </LinearLayout>

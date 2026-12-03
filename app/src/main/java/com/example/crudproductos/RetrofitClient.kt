@@ -1,20 +1,29 @@
 package com.example.crudproductos
 
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // REEMPLAZA "192.168.1.XX" POR LA DIRECCIÓN IP DE TI COMPUTADORA
-    // Si usas el emulador de Android Studio por defecto, puedes usar "10.0.2.2"
-    private const val BASE_URL = "https://backend-tienda-fastapi.onrender.com/"
+    private const val BASE_URL = "https://backend-tienda-fastapi-agente.onrender.com/"
+
+    // Render (plan gratis) duerme el servidor tras ~15 min sin tráfico y tarda ~30-60 s en despertar.
+    // Con el timeout por defecto (10 s) la primera llamada fallaría, por eso los subimos.
+    private val okHttp: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(90, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .writeTimeout(90, TimeUnit.SECONDS)
+            .build()
+    }
 
     val instance: ApiService by lazy {
-        val retrofit = Retrofit.Builder()
+        Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(okHttp)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-        retrofit.create(ApiService::class.java)
+            .create(ApiService::class.java)
     }
 }
-
-

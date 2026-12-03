@@ -93,6 +93,9 @@ class Usuario : AppCompatActivity() {
         val prefs = getSharedPreferences("MisPreferencias", Context.MODE_PRIVATE)
         tokenJwt = "Bearer ${prefs.getString("TOKEN", "")}"
 
+        // 🤖 Única burbuja movible del asistente IA
+        BurbujaAgenteHelper.adjuntar(this, tokenJwt)
+
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         solicitarUbicacionActual()
 
@@ -124,7 +127,6 @@ class Usuario : AppCompatActivity() {
         btnVerCuenta.setOnClickListener { mostrarDialogoResumenCuenta() }
 
         btnTodos.setOnClickListener {
-            // Muestra de nuevo TODOS los productos originales
             adapter.actualizarLista(listaProductos)
             searchView.setQuery("", false)
             searchView.clearFocus()
@@ -164,10 +166,8 @@ class Usuario : AppCompatActivity() {
             Toast.makeText(this, "No hay variantes disponibles de $criterio", Toast.LENGTH_SHORT).show()
         }
 
-        // Actualiza el adaptador de tu RecyclerView para dibujar las variantes en pantalla
         adapter.actualizarLista(listaFiltrada)
     }
-
 
     // -------------------------------------------------------------
     // ☕ CONSUMO PROPIO DIRECTO

@@ -114,7 +114,6 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <!-- 🔘 Botón para restablecer y ver TODOS los productos -->
             <Button
                 android:id="@+id/btnTodos"
                 android:layout_width="wrap_content"
@@ -173,7 +172,7 @@
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
         android:paddingTop="8dp"
-        android:paddingBottom="90dp"
+        android:paddingBottom="100dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
