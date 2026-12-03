@@ -169,7 +169,6 @@ interface ApiService {
         @Body request: Map<String, String>
     ): Call<ConsumoResponse>
 
-    // ---------- AGENTES DE IA ----------
     @GET("api/v1/agente/prediccion-reabastecimiento")
     fun prediccionReabastecimiento(
         @Header("Authorization") token: String
@@ -181,7 +180,24 @@ interface ApiService {
         @Body request: ChatRequest
     ): Call<ChatResponse>
 
-    // ---------- SERVICIOS EXTERNOS (clima + divisas) ----------
+    @POST("api/v1/agente/chat-asistente")
+    fun chatAsistenteSinToken(
+        @Body request: ChatRequest
+    ): Call<ChatResponse>
+
+    @Streaming
+    @GET
+    fun descargarExcel(
+        @Header("Authorization") token: String,
+        @Url urlCompleta: String
+    ): Call<ResponseBody>
+
+    @Streaming
+    @GET("api/v1/reportes/inventario.xlsx")
+    fun descargarInventarioExcelSinToken(): Call<ResponseBody>
+
+    // --- SERVICIOS EXTERNOS (clima + divisas) ---
     @GET("api/v1/externos/clima-divisas")
     fun climaDivisas(): Call<ClimaDivisasResponse>
 }
+

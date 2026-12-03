@@ -1,53 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="520dp"
+    android:layout_height="580dp"
+    android:background="#FFFFFF"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingHorizontal="16dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="14dp">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <!-- Barra superior de arrastre -->
+    <View
+        android:layout_width="42dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="12dp"
+        android:background="#CBD5E1" />
+
+    <!-- Encabezado del Copilot -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🤖 Copilot POS"
-        android:textColor="#1E293B"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/tvAvatarHeader"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:gravity="center"
+            android:text="🤖"
+            android:textSize="22sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Copilot Doña Chuy"
+                android:textColor="#0F172A"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="● En línea · Asistente de inventario"
+                android:textColor="#16A34A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnCerrarChat"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="#64748B"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Chip de clima y tipo de cambio -->
     <TextView
         android:id="@+id/tvClimaDivisas"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Cargando clima y divisas..."
-        android:textColor="#64748B"
+        android:layout_marginTop="10dp"
+        android:background="#F1F5F9"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:text="Cargando clima y tipo de cambio..."
+        android:textColor="#475569"
         android:textSize="12sp" />
 
+    <!-- Área de conversación con burbujas -->
     <ScrollView
         android:id="@+id/scrollChat"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginVertical="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="8dp"
         android:layout_weight="1"
-        android:background="#F1F5F9"
-        android:padding="12dp">
+        android:background="#F8FAFC"
+        android:clipToPadding="false"
+        android:padding="10dp">
 
-        <TextView
-            android:id="@+id/tvChat"
+        <LinearLayout
+            android:id="@+id/contenedorMensajes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#0F172A"
-            android:textIsSelectable="true"
-            android:textSize="15sp" />
+            android:orientation="vertical" />
     </ScrollView>
+
+    <!-- Sugerencias rápidas -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/contenedorSugerencias"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <ProgressBar
         android:id="@+id/progressChat"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
         android:indeterminate="true"
         android:visibility="gone" />
 
+    <!-- Barra de entrada -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -59,17 +133,25 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Ej: ¿Cuántas Coca-Cola quedan?"
+            android:hint="Escribe tu pregunta..."
             android:imeOptions="actionSend"
             android:inputType="textCapSentences"
             android:maxLength="500"
-            android:maxLines="3" />
+            android:maxLines="3"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
+            android:textColor="#0F172A"
+            android:textColorHint="#94A3B8"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnEnviar"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:text="Enviar" />
+            android:backgroundTint="#1E3A8A"
+            android:text="Enviar"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

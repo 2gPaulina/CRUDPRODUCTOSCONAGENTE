@@ -7,7 +7,11 @@ data class ChatRequest(val pregunta: String)
 data class ChatResponse(
     val status: String,
     val pregunta: String,
-    val respuesta_agente: String
+    val respuesta_agente: String,
+    val excel_base64: String? = null,
+    val archivo_url: String? = null,
+    val nombre_archivo: String? = null,
+    val alertas_seguridad: List<String>? = null
 )
 
 data class SugerenciaCompra(
