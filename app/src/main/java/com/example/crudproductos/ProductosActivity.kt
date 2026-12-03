@@ -76,9 +76,6 @@ class ProductosActivity : AppCompatActivity() {
             finish()
         }
 
-        findViewById<Button>(R.id.btnAsistente).setOnClickListener {
-            AsistenteBottomSheet.newInstance(tokenFormateado).show(supportFragmentManager, "asistente")
-        }
         findViewById<Button>(R.id.btnPrediccion).setOnClickListener {
             mostrarPrediccion()
         }
@@ -88,8 +85,17 @@ class ProductosActivity : AppCompatActivity() {
         cargarProductosDesdeApi()
     }
 
+    // 📈 Agente predictivo de reabastecimiento (solo rol Encargado)
+    private fun mostrarPrediccion() {
+        val sheet = PrediccionBottomSheet.newInstance(tokenFormateado)
+        sheet.onInventarioActualizado = {
+            cargarProductosDesdeApi()
+        }
+        sheet.show(supportFragmentManager, "prediccion")
+    }
+
     private fun cargarProductosDesdeApi() {
-        RetrofitClient.instance.obtenerProductos().enqueue(object : Callback<List<Producto>> {
+        RetrofitClient.instance.obtenerProductos(tokenFormateado).enqueue(object : Callback<List<Producto>> {
             override fun onResponse(call: Call<List<Producto>>, response: Response<List<Producto>>) {
                 if (response.isSuccessful && response.body() != null) {
                     listaProductos = response.body()!!
@@ -101,7 +107,7 @@ class ProductosActivity : AppCompatActivity() {
     }
 
     private fun cargarCategoriasDesdeApi(onComplete: (() -> Unit)? = null) {
-        RetrofitClient.instance.obtenerCategorias().enqueue(object : Callback<List<Categoria>> {
+        RetrofitClient.instance.obtenerCategorias(tokenFormateado).enqueue(object : Callback<List<Categoria>> {
             override fun onResponse(call: Call<List<Categoria>>, response: Response<List<Categoria>>) {
                 if (response.isSuccessful && response.body() != null) {
                     listaCategorias = response.body()!!
@@ -113,7 +119,7 @@ class ProductosActivity : AppCompatActivity() {
     }
 
     private fun cargarMarcasDesdeApi(onComplete: (() -> Unit)? = null) {
-        RetrofitClient.instance.obtenerMarcas().enqueue(object : Callback<List<Marca>> {
+        RetrofitClient.instance.obtenerMarcas(tokenFormateado).enqueue(object : Callback<List<Marca>> {
             override fun onResponse(call: Call<List<Marca>>, response: Response<List<Marca>>) {
                 if (response.isSuccessful && response.body() != null) {
                     listaMarcas = response.body()!!
