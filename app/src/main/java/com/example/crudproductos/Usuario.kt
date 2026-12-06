@@ -126,6 +126,12 @@ class Usuario : AppCompatActivity() {
         btnEscanearCamara.setOnClickListener { iniciarEscaneo() }
         btnVerCuenta.setOnClickListener { mostrarDialogoResumenCuenta() }
 
+<<<<<<< Updated upstream
+=======
+        // 🤖 Copilot POS (agente de IA)
+
+
+>>>>>>> Stashed changes
         btnTodos.setOnClickListener {
             adapter.actualizarLista(listaProductos)
             searchView.setQuery("", false)
