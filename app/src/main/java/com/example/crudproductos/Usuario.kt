@@ -126,12 +126,7 @@ class Usuario : AppCompatActivity() {
         btnEscanearCamara.setOnClickListener { iniciarEscaneo() }
         btnVerCuenta.setOnClickListener { mostrarDialogoResumenCuenta() }
 
-<<<<<<< Updated upstream
-=======
-        // 🤖 Copilot POS (agente de IA)
 
-
->>>>>>> Stashed changes
         btnTodos.setOnClickListener {
             adapter.actualizarLista(listaProductos)
             searchView.setQuery("", false)
@@ -364,15 +359,20 @@ class Usuario : AppCompatActivity() {
         dialog.show()
     }
 
+
     private fun cerrarSesion() {
         val correoUsuario = FirebaseAuth.getInstance().currentUser?.email ?: ""
         if (correoUsuario.isNotEmpty()) {
             Toast.makeText(this, "Procesando corte de caja...", Toast.LENGTH_SHORT).show()
-            RetrofitClient.instance.realizarCorteAutomatico(correoUsuario)
+            val requestCorte = CorteCajaRequest(
+                correo = correoUsuario,
+                monto_efectivo_declarado = 0.0
+            )
+            RetrofitClient.instance.realizarCorteAutomatico(requestCorte)
                 .enqueue(object : Callback<CorteResponse> {
                     override fun onResponse(call: Call<CorteResponse>, response: Response<CorteResponse>) {
                         if (response.isSuccessful && response.body() != null) {
-                            val total = response.body()?.total_acumulado ?: 0.0
+                            val total = response.body()?.total_calculado ?: 0.0
                             val mensaje = response.body()?.message ?: "Corte registrado"
                             Toast.makeText(this@Usuario, "$mensaje. Total de ventas: $$total", Toast.LENGTH_LONG).show()
                         } else {

@@ -8,6 +8,8 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -96,6 +98,14 @@ class LoginActivity : AppCompatActivity() {
 
                     } else {
 
+                        // Avisar al servidor solo si fue error de credenciales (no de red)
+                        val error = task.exception
+                        if (error is FirebaseAuthInvalidCredentialsException || error is FirebaseAuthInvalidUserException) {
+                            val motivo = if (error is FirebaseAuthInvalidUserException && error.errorCode == "ERROR_USER_DISABLED")
+                                "user-disabled" else "credenciales_incorrectas"
+                            reportarIntentoFallido(correo, motivo)
+                        }
+
                         Toast.makeText(
                             this,
                             "No fue posible iniciar sesión. Verifica tus credenciales e inténtalo nuevamente.",
@@ -104,6 +114,14 @@ class LoginActivity : AppCompatActivity() {
                     }
                 }
         }
+    }
+
+    private fun reportarIntentoFallido(correo: String, motivo: String) {
+        RetrofitClient.instance.reportarIntentoFallido(IntentoFallidoRequest(correo, motivo))
+            .enqueue(object : Callback<Void> {
+                override fun onResponse(call: Call<Void>, response: Response<Void>) {}
+                override fun onFailure(call: Call<Void>, t: Throwable) {}
+            })
     }
 
     private fun intercambiarTokenConFastAPI(firebaseToken: String) {

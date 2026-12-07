@@ -50,6 +50,11 @@ data class ConsumoResponse(
 data class CrudResponse(val status: String, val message: String)
 data class VentaRequest(val codigo_barras: String, val cantidad: Int = 1, val correo_vendedor: String? = null)
 data class VentaResponse(val status: String, val inventario_nuevo: Int)
+data class IntentoFallidoRequest(
+    val correo: String,
+    val motivo: String = "credenciales_incorrectas"
+)
+
 data class CorteCajaRequest(
     val correo: String,
     val monto_efectivo_declarado: Double
@@ -60,6 +65,9 @@ data class CorteCajaRequest(
 interface ApiService {
     @POST("auth/login")
     fun loginUsuario(@Body request: LoginRequest): Call<LoginResponse>
+
+    @POST("auth/intento-fallido")
+    fun reportarIntentoFallido(@Body request: IntentoFallidoRequest): Call<Void>
 
     @GET("productos/{codigo}")
     fun consultarProducto(
@@ -200,4 +208,3 @@ interface ApiService {
     @GET("api/v1/externos/clima-divisas")
     fun climaDivisas(): Call<ClimaDivisasResponse>
 }
-
