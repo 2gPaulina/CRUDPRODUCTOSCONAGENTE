@@ -116,7 +116,7 @@ class AsistenteBottomSheet : BottomSheetDialogFragment() {
             "¿Qué tiene poco stock?",
             "Excel de lo más vendido",
             "Excel de productos sin stock",
-            "Excel de todo el inventario",
+            "Dame un Excel",
             "¿Cuántas Coca-Cola quedan?",
             "¿Qué recomiendas hoy?"
         )
