@@ -16,16 +16,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- 📦 ÍCONO DE BIENVENIDA -->
-        <TextView
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+        <!-- 🖼️ LOGO PRINCIPAL -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/ivLogoApp"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
             android:layout_gravity="center"
-            android:layout_marginBottom="16dp"
-            android:background="#F0F9FF"
-            android:gravity="center"
-            android:text="📦"
-            android:textSize="32sp" />
+            android:layout_marginBottom="12dp"
+            android:contentDescription="Logo de la aplicación"
+            android:scaleType="centerCrop"
+            android:src="@drawable/logo_app"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Large" />
 
         <!-- 🏷️ TÍTULO -->
         <TextView
